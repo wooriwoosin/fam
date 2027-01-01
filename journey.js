@@ -744,8 +744,8 @@ function renderPlaces(i) {
   if (editingPlace) return renderPlaceForm(i);
   const all = (DATA.places || []).filter(p => p.journeyId === j.id);
   const auto = travelDayItems(i);   // 항공편·숙소 (개요에서 넣으면 그날 일정에 자동으로)
-  const tripDates = [];   // 숙소·항공편이 있으면 여행 날짜를 다 보여 줌 (중간 날도 '오늘 밤 숙소'를 볼 수 있게)
-  if (Object.keys(auto).length && i.dep && i.ret) for (let d = i.dep, n = 0; d <= i.ret && n < 60; d = addDays(d, 1), n++) tripDates.push(d);
+  const tripDates = [];   // 여행 날짜를 다 보여 줌 (그날을 눌러 일정을 넣거나, 중간 날 '오늘 밤 숙소'를 볼 수 있게)
+  if (i.dep && i.ret && i.ret > i.dep) for (let d = i.dep, n = 0; d <= i.ret && n < 60; d = addDays(d, 1), n++) tripDates.push(d);
   const days = [...new Set(all.map(p => p.visitedOn).filter(Boolean).concat(Object.keys(auto), tripDates))].sort();
   const shown = all.filter(p => !placeDayFilter || p.visitedOn === placeDayFilter).sort(byDateThenOrder(placeDate));
   const spentAt = id => (DATA.expenses || []).filter(e => e.placeId === id).reduce((n, e) => n + e.krw, 0);
@@ -764,7 +764,7 @@ function renderPlaces(i) {
     </div>
     ${dayTravelBanner(i, placeDayFilter || (todayIso() >= i.dep && todayIso() <= (i.ret || i.dep) ? todayIso() : ''))}
     ${Object.keys(groups).sort().map(k => { const on = reorder && reorder.kind === 'place' && reorder.group === k; return `<div class="card day ${on ? 'reordering' : ''}" data-group="${k}">
-      <div class="dayhead"><b>${k === '9999' ? '날짜 미정' : dayLabel(k, i, true).label}</b><span class="note">${groups[k].length ? groups[k].length + '곳' : ''}</span>${reorderButton('place', k, groups[k].length)}</div>
+      <div class="dayhead"><b>${k === '9999' ? '날짜 미정' : dayLabel(k, i, true).label}</b><span class="note">${groups[k].length ? groups[k].length + '곳' : ''}</span>${reorderButton('place', k, groups[k].length)}${on || k === '9999' ? '' : `<button class="btn ghost small dayadd" data-dayadd="${k}" title="이 날에 장소 추가">＋</button>`}</div>
       ${on || !auto[k] ? '' : auto[k].top.map(x => x.html).join('')}
       ${groups[k].map((p, n) => `<div class="erow" ${on ? `data-rid="${esc(p.id)}" data-date="${k}"` : ''}>
         ${on ? reorderControls(groups[k], n, placeDate) : ''}
@@ -782,6 +782,7 @@ function renderPlaces(i) {
   if ($('pDays')) $('pDays').querySelectorAll('[data-day]').forEach(b => b.onclick = () => { placeDayFilter = b.dataset.day; renderJourney(); });
   wireDayBanner(i);
   $('pAdd').onclick = () => { editingPlace = newPlace(i); renderJourney(); };
+  $('jBody').querySelectorAll('[data-dayadd]').forEach(b => b.onclick = () => { editingPlace = newPlace(i, { visitedOn: b.dataset.dayadd }); renderJourney(); });
   if ($('pNear')) $('pNear').onclick = () => nearbyPlaces(i);
   $('jBody').querySelectorAll('[data-place]').forEach(el => el.onclick = () => {
     const p = all.find(x => x.id === el.dataset.place);
@@ -821,11 +822,22 @@ async function drawPlacesMap(list, i) {
   if (withLoc.length > 1) map.fitBounds(bounds, 40);
 }
 
-function newPlace(i, extra) {
+/**
+ * 새 장소의 '간 날' 기본값: 고른 날짜 → (여행 중이면) 오늘 → 이 여행에서 마지막으로 넣은 날 → 첫날
+ * (2일차 일정을 이어서 넣을 때 매번 날짜를 바꾸지 않게)
+ */
+function defaultPlaceDay(i) {
   const today = todayIso();
+  if (placeDayFilter) return placeDayFilter;
+  if (today >= i.dep && today <= (i.ret || i.dep)) return today;
+  const last = store.get('famPlaceDay:' + i.journey.id);
+  if (last && last >= i.dep && last <= (i.ret || i.dep)) return last;
+  return i.dep;
+}
+function newPlace(i, extra) {
   const me = store.get('famLastAddedBy');
   return Object.assign({ id: newId(), journeyId: i.journey.id, isNew: true,
-    visitedOn: today >= i.dep && today <= (i.ret || i.dep) ? today : i.dep, name: '', category: 'food', googlePlaceId: '',
+    visitedOn: defaultPlaceDay(i), name: '', category: 'food', googlePlaceId: '',
     lat: null, lng: null, address: '', rating: null, memo: '', addedBy: i.people.includes(me) ? me : (i.people[0] || '') }, extra || {});
 }
 
@@ -893,6 +905,7 @@ function renderPlaceForm(i) {
     delete saved.isNew; delete saved.origVisitedOn;
     DATA.places = (DATA.places || []).filter(x => x.id !== saved.id).concat(saved);
     saveRows('places', [placeToRow(saved)]); store.set('famLastAddedBy', saved.addedBy);
+    if (saved.visitedOn) store.set('famPlaceDay:' + saved.journeyId, saved.visitedOn);
     editingPlace = null; afterLocalChange(); toast('저장했어요 📍');
   };
   if (CFG.googleMapsKey) mountPlaceSearch(i, read);
