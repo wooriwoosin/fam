@@ -86,6 +86,11 @@
 - 여행 지도에 종류별 핀(이모지+색), 날짜별 보기, **지도** 버튼으로 구글맵 앱 열기, **＋💰**로 그 장소에서 쓴 돈 바로 기록.
 - 구글 지도 키는 `config.js`의 `googleMapsKey` (Google Cloud에서 `https://wooriwoosin.github.io/*` 에서만 쓰이게, Maps JavaScript API·Places API (New)만 허용).
 
+### ✓ 다녀온 곳 체크 (📍 일정)
+- 장소 왼쪽 동그라미를 누르면 **✓ 초록 체크**(다녀옴), 다시 누르면 취소. 날짜 제목에 "2/5곳 다녀옴"으로 보여요.
+- 지도에서도 다녀온 곳은 색이 채워진 핀, 아직 안 간 곳은 테두리만 있는 핀이에요.
+- 처음 한 번 SQL Editor에서 최신 `schema.sql`을 실행해야 저장돼요.
+
 ### ↕ 같은 날 안에서 순서 바꾸기 (가계부·장소)
 - 같은 날짜 안에서는 **입력한 순서**대로 보여요. 시간은 넣지 않아도 됩니다.
 - 순서가 틀렸으면 날짜 묶음 오른쪽 **↕ 순서 바꾸기** → **☰ 끌어서 옮기기** 또는 **▲ ▼** → **완료**. 가족 모두에게 같은 순서로 보여요.
@@ -175,6 +180,7 @@ insert into trips select * from jsonb_populate_record(null::trips, (select old_r
 | ⚠️ 여행 묶음·가계부·장소를 쓰려면 … schema.sql을 다시 실행 | 새 테이블이 아직 없음 | SQL Editor에서 최신 `schema.sql`을 통째로 다시 실행 (기존 기록은 그대로) |
 | 순서 바꾸기를 쓰려면 … schema.sql을 다시 실행 | 순서(sort_order) 칸이 아직 없음 | SQL Editor에서 최신 `schema.sql`을 통째로 다시 실행 (기존 기록은 입력 순서대로 자동 정렬) |
 | 휴지통을 쓰려면 … / 준비물 체크리스트를 쓰려면 … schema.sql을 다시 실행 | 휴지통·준비물 표가 아직 없음 (그 전엔 지우면 바로 없어짐) | SQL Editor에서 최신 `schema.sql`을 통째로 다시 실행 |
+| 다녀옴 체크를 쓰려면 … schema.sql을 다시 실행 | 다녀옴(visited) 칸이 아직 없음 | SQL Editor에서 최신 `schema.sql`을 통째로 다시 실행 |
 | 항공편·숙소를 쓰려면 … schema.sql을 다시 실행 | 항공편·숙소 표가 아직 없음 | SQL Editor에서 최신 `schema.sql`을 통째로 다시 실행 |
 | 항공편 자동 불러오기가 아직 설정 전이에요 | Edge Function `flight-lookup`이 없음 | 위 "항공편 자동 불러오기 설정" 1~5 |
 | "Verify JWT"를 꺼 주세요 | 함수의 JWT 확인이 켜져 있음 | Edge Functions → flight-lookup → Details에서 끄기 |

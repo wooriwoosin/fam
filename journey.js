@@ -112,13 +112,14 @@ function rowToPlace(r) {
   return { id: String(r.id), journeyId: r.journey_id, visitedOn: r.visited_on ? String(r.visited_on).slice(0, 10) : '', name: r.name,
     category: r.category || 'etc', googlePlaceId: r.google_place_id || '', lat: r.lat == null ? null : Number(r.lat),
     lng: r.lng == null ? null : Number(r.lng), address: r.address || '', rating: r.rating == null ? null : Number(r.rating),
-    memo: r.memo || '', addedBy: r.added_by || '',
+    memo: r.memo || '', addedBy: r.added_by || '', visited: !!r.visited,
     sortOrder: r.sort_order == null ? null : Number(r.sort_order), createdAt: r.created_at || '' };
 }
 const placeToRow = p => ({ id: p.id, journey_id: p.journeyId, visited_on: p.visitedOn || null, name: p.name, category: p.category,
   google_place_id: p.googlePlaceId || null, lat: p.lat, lng: p.lng, address: p.address || '', rating: p.rating || null,
   memo: p.memo || '', added_by: p.addedBy || '',
-  ...(DATA.noSortOrder ? {} : { sort_order: p.sortOrder == null ? null : p.sortOrder }) });
+  ...(DATA.noSortOrder ? {} : { sort_order: p.sortOrder == null ? null : p.sortOrder }),
+  ...(DATA.noVisited ? {} : { visited: !!p.visited }) });
 function rowToCheck(r) { return { id: String(r.id), journeyId: r.journey_id, from: r.from_person, to: r.to_person, amount: Number(r.amount) || 0, checkedAt: r.checked_at || '' }; }
 const checkToRow = c => ({ id: c.id, journey_id: c.journeyId, from_person: c.from, to_person: c.to, amount: Math.round(c.amount) });
 
@@ -764,13 +765,13 @@ function renderPlaces(i) {
     </div>
     ${dayTravelBanner(i, placeDayFilter || (todayIso() >= i.dep && todayIso() <= (i.ret || i.dep) ? todayIso() : ''))}
     ${Object.keys(groups).sort().map(k => { const on = reorder && reorder.kind === 'place' && reorder.group === k; return `<div class="card day ${on ? 'reordering' : ''}" data-group="${k}">
-      <div class="dayhead"><b>${k === '9999' ? '날짜 미정' : dayLabel(k, i, true).label}</b><span class="note">${groups[k].length ? groups[k].length + '곳' : ''}</span>${reorderButton('place', k, groups[k].length)}${on || k === '9999' ? '' : `<button class="btn ghost small dayadd" data-dayadd="${k}" title="이 날에 장소 추가">＋</button>`}</div>
+      <div class="dayhead"><b>${k === '9999' ? '날짜 미정' : dayLabel(k, i, true).label}</b><span class="note">${groups[k].length ? `${groups[k].filter(p => p.visited).length ? groups[k].filter(p => p.visited).length + '/' : ''}${groups[k].length}곳${groups[k].filter(p => p.visited).length ? ' 다녀옴' : ''}` : ''}</span>${reorderButton('place', k, groups[k].length)}${on || k === '9999' ? '' : `<button class="btn ghost small dayadd" data-dayadd="${k}" title="이 날에 장소 추가">＋</button>`}</div>
       ${on || !auto[k] ? '' : auto[k].top.map(x => x.html).join('')}
-      ${groups[k].map((p, n) => `<div class="erow" ${on ? `data-rid="${esc(p.id)}" data-date="${k}"` : ''}>
-        ${on ? reorderControls(groups[k], n, placeDate) : ''}
+      ${groups[k].map((p, n) => `<div class="erow ${p.visited ? 'visited' : ''}" ${on ? `data-rid="${esc(p.id)}" data-date="${k}"` : ''}>
+        ${on ? reorderControls(groups[k], n, placeDate) : `<button class="vchk ${p.visited ? 'on' : ''}" data-visit="${esc(p.id)}" aria-pressed="${p.visited}" aria-label="${esc(p.name)} ${p.visited ? '다녀옴 (누르면 취소)' : '다녀왔으면 누르기'}">${p.visited ? '✓' : ''}</button>`}
         <span class="eicon" style="box-shadow:inset 0 0 0 2px ${placeCat(p.category).color}">${placeCat(p.category).emoji}</span>
         <div style="flex:1;min-width:0" ${on ? '' : `data-place="${esc(p.id)}"`}>
-          <div><b>${esc(p.name)}</b> ${p.rating ? `<span class="stars" aria-label="별점 ${p.rating}">${'★'.repeat(p.rating)}<span class="off">${'★'.repeat(5 - p.rating)}</span></span>` : ''}</div>
+          <div><b class="pname">${esc(p.name)}</b>${p.visited ? '<span class="vtag">다녀옴</span>' : ''} ${p.rating ? `<span class="stars" aria-label="별점 ${p.rating}">${'★'.repeat(p.rating)}<span class="off">${'★'.repeat(5 - p.rating)}</span></span>` : ''}</div>
           <div class="who">${[placeCat(p.category).name, p.addedBy && esc(p.addedBy), spentAt(p.id) && '💰 ' + won(spentAt(p.id))].filter(Boolean).join(' · ')}</div>
           ${p.memo ? `<div class="memo">${esc(p.memo)}</div>` : ''}
         </div>
@@ -782,6 +783,12 @@ function renderPlaces(i) {
   if ($('pDays')) $('pDays').querySelectorAll('[data-day]').forEach(b => b.onclick = () => { placeDayFilter = b.dataset.day; renderJourney(); });
   wireDayBanner(i);
   $('pAdd').onclick = () => { editingPlace = newPlace(i); renderJourney(); };
+  $('jBody').querySelectorAll('[data-visit]').forEach(b => b.onclick = () => {
+    if (DATA.noVisited) return toast('다녀옴 체크를 쓰려면 Supabase SQL Editor에서 schema.sql을 다시 실행해 주세요');
+    const p = all.find(x => x.id === b.dataset.visit);
+    p.visited = !p.visited; saveRows('places', [placeToRow(p)]);
+    const y = window.scrollY; afterLocalChange(); window.scrollTo(0, y);
+  });
   $('jBody').querySelectorAll('[data-dayadd]').forEach(b => b.onclick = () => { editingPlace = newPlace(i, { visitedOn: b.dataset.dayadd }); renderJourney(); });
   if ($('pNear')) $('pNear').onclick = () => nearbyPlaces(i);
   $('jBody').querySelectorAll('[data-place]').forEach(el => el.onclick = () => {
@@ -815,8 +822,11 @@ async function drawPlacesMap(list, i) {
     const c = placeCat(p.category);
     const m = new maps.Marker({ map, position: { lat: p.lat, lng: p.lng }, title: p.name,
       label: { text: c.emoji, fontSize: '14px' },
-      icon: { path: maps.SymbolPath.CIRCLE, scale: 13, fillColor: c.color, fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 2 } });
-    m.addListener('click', () => { info.setContent(`<b>${esc(p.name)}</b><br>${c.emoji} ${p.isStay ? '우리 숙소' : c.name}${p.rating ? ' · ' + '★'.repeat(p.rating) : ''}<br><a href="${mapsLink(p)}" target="_blank" rel="noopener">구글맵에서 열기</a>`); info.open({ map, anchor: m }); });
+      // 다녀온 곳(과 숙소)은 색을 채우고, 아직 안 간 곳은 테두리만
+      icon: p.visited || p.isStay || DATA.noVisited
+        ? { path: maps.SymbolPath.CIRCLE, scale: 13, fillColor: c.color, fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 2 }
+        : { path: maps.SymbolPath.CIRCLE, scale: 13, fillColor: '#ffffff', fillOpacity: 1, strokeColor: c.color, strokeWeight: 3 } });
+    m.addListener('click', () => { info.setContent(`<b>${esc(p.name)}</b><br>${c.emoji} ${p.isStay ? '우리 숙소' : c.name}${p.visited ? ' · ✓ 다녀옴' : ''}${p.rating ? ' · ' + '★'.repeat(p.rating) : ''}<br><a href="${mapsLink(p)}" target="_blank" rel="noopener">구글맵에서 열기</a>`); info.open({ map, anchor: m }); });
     bounds.extend({ lat: p.lat, lng: p.lng });
   });
   if (withLoc.length > 1) map.fitBounds(bounds, 40);

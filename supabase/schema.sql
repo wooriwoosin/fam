@@ -346,3 +346,8 @@ begin
 end $$;
 revoke execute on function public.bump_flight_usage(integer) from public, anon, authenticated;
 grant execute on function public.bump_flight_usage(integer) to service_role;
+
+-- ═════════════════════════════════════════════════════════════════════
+-- 6단계: 📍 일정 "다녀옴" 체크 — 다시 실행해도 안전
+-- ═════════════════════════════════════════════════════════════════════
+alter table public.places add column if not exists visited boolean not null default false;
