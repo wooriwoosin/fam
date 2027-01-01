@@ -768,7 +768,7 @@ function renderPlaces(i) {
       <div class="dayhead"><b>${k === '9999' ? '날짜 미정' : dayLabel(k, i, true).label}</b><span class="note">${groups[k].length ? `${groups[k].filter(p => p.visited).length ? groups[k].filter(p => p.visited).length + '/' : ''}${groups[k].length}곳${groups[k].filter(p => p.visited).length ? ' 다녀옴' : ''}` : ''}</span>${reorderButton('place', k, groups[k].length)}${on || k === '9999' ? '' : `<button class="btn ghost small dayadd" data-dayadd="${k}" title="이 날에 장소 추가">＋</button>`}</div>
       ${on || !auto[k] ? '' : auto[k].top.map(x => x.html).join('')}
       ${groups[k].map((p, n) => `<div class="erow ${p.visited ? 'visited' : ''}" ${on ? `data-rid="${esc(p.id)}" data-date="${k}"` : ''}>
-        ${on ? reorderControls(groups[k], n, placeDate) : `<button class="vchk ${p.visited ? 'on' : ''}" data-visit="${esc(p.id)}" aria-pressed="${p.visited}" aria-label="${esc(p.name)} ${p.visited ? '다녀옴 (누르면 취소)' : '다녀왔으면 누르기'}">${p.visited ? '✓' : ''}</button>`}
+        ${on ? reorderControls(groups[k], n, placeDate) : visitButton(p, i)}
         <span class="eicon" style="box-shadow:inset 0 0 0 2px ${placeCat(p.category).color}">${placeCat(p.category).emoji}</span>
         <div style="flex:1;min-width:0" ${on ? '' : `data-place="${esc(p.id)}"`}>
           <div><b class="pname">${esc(p.name)}</b>${p.visited ? '<span class="vtag">다녀옴</span>' : ''} ${p.rating ? `<span class="stars" aria-label="별점 ${p.rating}">${'★'.repeat(p.rating)}<span class="off">${'★'.repeat(5 - p.rating)}</span></span>` : ''}</div>
@@ -830,6 +830,21 @@ async function drawPlacesMap(list, i) {
     bounds.extend({ lat: p.lat, lng: p.lng });
   });
   if (withLoc.length > 1) map.fitBounds(bounds, 40);
+}
+
+/** 장소가 있는 나라: 여행 나라가 하나면 그 나라, 여럿이면 주소에 나라 이름이 들어 있는 나라 */
+function placeCountry(p, i) {
+  const cs = i.countries.filter(c => /^[A-Z]{2}$/.test(c.code || ''));
+  if (cs.length === 1) return cs[0].code;
+  const hit = cs.find(c => p.address && p.address.includes(c.name));
+  return hit ? hit.code : '';
+}
+/** 다녀옴 체크: 가기 전은 빈 동그라미, 다녀오면 그 나라 국기 (나라를 모르면 ✓) */
+function visitButton(p, i) {
+  const cc = p.visited ? placeCountry(p, i) : '';
+  const label = `${esc(p.name)} ${p.visited ? '다녀옴 (누르면 취소)' : '다녀왔으면 누르기'}`;
+  return `<button class="vchk ${p.visited ? 'on' : ''} ${cc ? 'flagged' : ''}" data-visit="${esc(p.id)}" aria-pressed="${p.visited}" aria-label="${label}" title="${label}">${
+    cc ? `<img src="https://flagcdn.com/w80/${cc.toLowerCase()}.png" alt="" onerror="this.parentNode.classList.remove('flagged');this.replaceWith('✓')">` : p.visited ? '✓' : ''}</button>`;
 }
 
 /**

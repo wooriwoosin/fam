@@ -262,6 +262,8 @@
   /* 일정: 다녀온 곳 체크 */
   .vchk { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #d9b8bf; background: #fff; color: #fff; font-size: 16px; font-weight: 800; line-height: 1; cursor: pointer; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
   .vchk.on { background: #1e9e5a; border-color: #1e9e5a; }
+  .vchk.flagged { background: #fff; border-color: #1e9e5a; overflow: hidden; }
+  .vchk.flagged img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
   .erow.visited .pname { color: var(--muted); }
   .vtag { font-size: 11px; color: #1e7b3a; background: #e3f6e8; border-radius: 999px; padding: 1px 6px; margin-left: 4px; font-weight: 600; }
   .drag { font-size: 18px; color: var(--muted); cursor: grab; touch-action: none; padding: 6px 4px; user-select: none; }
@@ -408,13 +410,13 @@
 <div id="toast"></div>
 
 <!-- 파일을 고치면 ?v= 값을 바꿔서 휴대폰이 예전 파일을 쓰지 않게 함 -->
-<script src="config.js?v=20270102"></script>
+<script src="config.js?v=20270103"></script>
 <script>
   // Supabase 주소·키를 넣기 전까지는 예전(구글 시트) 화면을 그대로 씀
   if (!(window.FAM_CONFIG && FAM_CONFIG.supabaseUrl && FAM_CONFIG.supabaseKey)) location.replace('legacy.html' + location.search);
 </script>
-<script src="countries.js?v=20270102"></script>
-<script src="airports.js?v=20270102"></script>
+<script src="countries.js?v=20270103"></script>
+<script src="airports.js?v=20270103"></script>
 <script>
   let DATA = null;
   let filterPerson = '';
@@ -1386,9 +1388,9 @@
     if (queue.length) { setSync(`저장 중… (${queue.length})`); runQueue(); }   // 지난번에 못 끝낸 저장 이어서
   });
 </script>
-<script src="journey.js?v=20270102"></script>
-<script src="trash.js?v=20270102"></script>
-<script src="pack.js?v=20270102"></script>
-<script src="travel.js?v=20270102"></script>
+<script src="journey.js?v=20270103"></script>
+<script src="trash.js?v=20270103"></script>
+<script src="pack.js?v=20270103"></script>
+<script src="travel.js?v=20270103"></script>
 </body>
 </html>
